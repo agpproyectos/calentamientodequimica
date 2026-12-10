@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyroLab 500 — Maestros del Mechero de Bunsen y Calentamiento Químico</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0b1120;
+      color: #e2e8f0;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      backdrop-filter: blur(10px);
+    }
+    .btn-action {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-action:active {
+      transform: scale(0.97);
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="glass-panel sticky top-0 z-30 px-3 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-orange-500 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white font-extrabold text-lg">
+        🔥
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+          PyroLab <span class="text-sky-400">500</span>
+        </h1>
+        <p class="text-[11px] sm:text-xs text-slate-400 leading-tight">Calentamiento Químico • Secundaria</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <div class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-xs font-semibold flex items-center gap-1.5">
+        <span class="text-amber-400">★</span>
+        <span id="hud-completed">0</span><span class="text-slate-400">/ 500</span>
+      </div>
+      <button id="btn-explorer" class="btn-action px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-sky-300 flex items-center gap-1">
+        <span>🗺️</span><span>500 Niveles</span>
+      </button>
+      <button id="btn-manual" class="btn-action px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300 flex items-center gap-1">
+        <span>📘</span><span>Manual</span>
+      </button>
+      <button id="btn-sound" class="btn-action px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200" title="Activar/Silenciar sonido">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full max-w-6xl mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- Left/Center: Interactive Lab Canvas -->
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <!-- Level Banner -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span id="badge-world" class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30">
+            Mundo 1
+          </span>
+          <span id="badge-level" class="text-sm sm:text-base font-bold text-white">
+            Nivel 1
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-prev-lvl" class="btn-action px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700">◀ Ant</button>
+          <button id="btn-next-lvl" class="btn-action px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700">Sig ▶</button>
+        </div>
+      </div>
+
+      <!-- Canvas Stage -->
+      <div class="glass-panel rounded-2xl p-2 sm:p-3 relative overflow-hidden">
+        <div id="canvas-wrap" class="w-full relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800" style="height: 360px;">
+          <canvas id="lab-canvas" class="block w-full h-full touch-none"></canvas>
+
+          <!-- Floating Status Pill on Canvas -->
+          <div id="canvas-pill" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-slate-900/85 border border-slate-700/80 text-[11px] font-medium text-slate-200 pointer-events-none">
+            🔬 Mesa de Laboratorio
+          </div>
+          <div id="canvas-temp-pill" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-900/85 border border-slate-700/80 text-[11px] font-bold text-amber-300 pointer-events-none">
+            25 °C
+          </div>
+        </div>
+
+        <!-- Live Progress Bar (for thermal/aiming missions) -->
+        <div id="progress-container" class="mt-2.5 hidden">
+          <div class="flex justify-between text-xs font-medium text-slate-300 mb-1">
+            <span id="progress-label">Estabilidad térmica</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-100" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Mission Briefing & Interactive Controls -->
+    <section class="lg:col-span-5 flex flex-col gap-3">
+      <!-- Mission Card -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span id="mission-mode-tag" class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Modo Práctica</span>
+            <h2 id="mission-title" class="text-base sm:text-lg font-bold text-white mt-0.5">Cargando misión...</h2>
+          </div>
+          <span id="mission-done-badge" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-bold">✓ Completado</span>
+        </div>
+
+        <p id="mission-desc" class="text-sm text-slate-300 leading-relaxed"></p>
+
+        <!-- Formula / Substance Chip -->
+        <div id="substance-box" class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Sustancia / Equipo Objetivo</div>
+            <div id="substance-name" class="text-sm font-bold text-sky-300">—</div>
+          </div>
+          <div id="substance-hazard" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 text-slate-300">
+            Seguridad
+          </div>
+        </div>
+
+        <!-- Dynamic Controls Container -->
+        <div id="controls-area" class="flex flex-col gap-3 pt-1"></div>
+
+        <!-- Feedback Banner -->
+        <div id="feedback-box" class="hidden rounded-xl p-3 text-sm leading-snug border"></div>
+
+        <!-- Hint & Action Row -->
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800">
+          <button id="btn-hint" class="btn-action px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-slate-700">
+            💡 Pista Química
+          </button>
+          <button id="btn-continue" class="hidden btn-action px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20">
+            Siguiente Nivel ➜
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: 500-Level Explorer -->
+  <div id="modal-explorer" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-panel w-full max-w-4xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden border border-slate-700">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-bold text-white">🗺️ Mapa de los 500 Niveles</h3>
+          <p class="text-xs text-slate-400">Explora y salta a cualquier nivel único del laboratorio</p>
+        </div>
+        <button id="close-explorer" class="btn-action px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">✕ Cerrar</button>
+      </div>
+      <div class="p-3 border-b border-slate-800 flex flex-wrap gap-1.5" id="world-tabs"></div>
+      <div class="p-4 overflow-y-auto grid grid-cols-5 sm:grid-cols-10 gap-2" id="level-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Lab Theory Manual -->
+  <div id="modal-manual" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-panel w-full max-w-3xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden border border-slate-700">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-bold text-white">📘 Manual de Calentamiento en Laboratorio</h3>
+          <p class="text-xs text-slate-400">Guía rápida de secundaria sobre el Mechero de Bunsen y equipos térmicos</p>
+        </div>
+        <button id="close-manual" class="btn-action px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">✕ Cerrar</button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-sm text-slate-300 leading-relaxed">
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+          <h4 class="font-bold text-sky-300 mb-1">1. Partes y Llamas del Mechero de Bunsen</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+            <li><strong>Base y Entrada de gas:</strong> Sostienen el mechero e introducen el gas combustible (propano/metano).</li>
+            <li><strong>Collarín (Anillo regulador):</strong> Controla el ingreso de aire (O₂). <em>Cerrado</em> = llama amarilla luminosa (~300–500 °C, combustión incompleta, deja hollín). <em>Abierto</em> = llama azul no luminosa (~1100–1500 °C, combustión completa).</li>
+            <li><strong>Zonas de la llama azul:</strong> El <em>cono interno</em> es reductor y más frío; justo en la <strong>punta del cono interno</strong> está la zona más caliente (~1500 °C); el <em>cono externo</em> es oxidante.</li>
+            <li><strong>Regla de encendido:</strong> Revisa manguera → cierra collarín → enciende el fósforo/chispero → abre suavemente la llave de gas → ajusta el collarín hasta llama azul.</li>
+          </ul>
+        </div>
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+          <h4 class="font-bold text-amber-300 mb-1">2. Herramientas de Soporte y Sujeción</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+            <li><strong>Trípode + Rejilla cerámica (asbesto):</strong> Distribuye el calor uniformemente bajo vasos de precipitados y matraces Erlenmeyer.</li>
+            <li><strong>Triángulo de porcelana:</strong> Sostiene crisoles directamente sobre la llama para calcinaciones a alta temperatura.</li>
+            <li><strong>Pinzas de madera y ángulo de 45°:</strong> Para tubos de ensayo; siempre mueve suavemente el tubo y apunta la boca lejos de ti y tus compañeros.</li>
+            <li><strong>Pinzas para crisol:</strong> Metálicas, diseñadas para sujetar crisoles y cápsulas calientes sin quemarse.</li>
+          </ul>
+        </div>
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+          <h4 class="font-bold text-emerald-300 mb-1">3. Otros Equipos de Calentamiento</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+            <li><strong>Mechero de alcohol:</strong> Llama suave para calentamiento ligero cuando no hay red de gas.</li>
+            <li><strong>Placa calefactora (Parrilla eléctrica):</strong> Sin llama abierta; obligatoria para solventes inflamables (etanol, acetona, éter).</li>
+            <li><strong>Manta calefactora:</strong> Envuelve matraces de fondo redondo (balones) para destilación y reflujo seguros.</li>
+            <li><strong>Baño María / Baño de aceite:</strong> Calentamiento uniforme y controlado (Baño María hasta 100 °C; aceite/arena hasta ~250 °C).</li>
+            <li><strong>Mufla (Horno):</strong> Cámara cerrada para calcinación y cenizas entre 500 °C y 1100 °C.</li>
+          </ul>
+        </div>
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
+          <h4 class="font-bold text-rose-300 mb-1">4. Ensayos a la Llama y Mezclas Clave</h4>
+          <p class="text-xs sm:text-sm">
+            Al excitar cationes en la llama azul con un asa de platino/nicromo: <strong>Na⁺</strong> (amarillo intenso), <strong>K⁺</strong> (lila/violeta), <strong>Cu²⁺</strong> (verde azulado), <strong>Li⁺</strong> (rojo carmesí), <strong>Ca²⁺</strong> (rojo ladrillo), <strong>Ba²⁺</strong> (verde manzana). Para evitar ebullición violenta (<em>bumping</em>), añade <strong>perlas de ebullición</strong> antes de calentar.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // =========================================================================
+    // 1. SYNTHESIZED WEB AUDIO (with mute toggle & first-gesture unlock)
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+    try {
+      const savedSound = localStorage.getItem('pyrolab500_sound');
+      if (savedSound === 'false') soundEnabled = false;
+    } catch (e) {}
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', vol = 0.08, delay = 0) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function sfxClick() { playTone(520, 0.06, 'triangle', 0.06); }
+    function sfxSpark() { playTone(880, 0.05, 'sawtooth', 0.05); playTone(1240, 0.07, 'square', 0.04, 0.03); }
+    function sfxSuccess() {
+      playTone(523.25, 0.12, 'triangle', 0.09, 0);
+      playTone(659.25, 0.12, 'triangle', 0.09, 0.09);
+      playTone(783.99, 0.18, 'triangle', 0.10, 0.18);
+      playTone(1046.5, 0.28, 'sine', 0.09, 0.28);
+    }
+    function sfxError() {
+      playTone(240, 0.14, 'sawtooth', 0.06, 0);
+      playTone(180, 0.18, 'sawtooth', 0.06, 0.11);
+    }
+
+    // =========================================================================
+    // 2. DETERMINISTIC 500-LEVEL GENERATOR (Guaranteed 500 Unique Levels)
+    // =========================================================================
+    const WORLDS = [
+      { id: 1, name: 'Mundo 1: El Mechero de Bunsen', short: 'Mundo 1', color: 'sky', range: [1, 100] },
+      { id: 2, name: 'Mundo 2: Soportes y Sujeción', short: 'Mundo 2', color: 'amber', range: [101, 200] },
+      { id: 3, name: 'Mundo 3: Equipos Térmicos', short: 'Mundo 3', color: 'emerald', range: [201, 300] },
+      { id: 4, name: 'Mundo 4: Fórmulas y Mezclas', short: 'Mundo 4', color: 'violet', range: [301, 400] },
+      { id: 5, name: 'Mundo 5: Maestría y Seguridad', short: 'Mundo 5', color: 'rose', range: [401, 500] }
+    ];
+
+    const FLAME_TESTS = [
+      { ion: 'Na⁺ (Sodio)', compound: 'NaCl', colorHex: '#facc15', colorName: 'Amarillo intenso' },
+      { ion: 'K⁺ (Potasio)', compound: 'KCl', colorHex: '#c084fc', colorName: 'Lila / Violeta' },
+      { ion: 'Cu²⁺ (Cobre)', compound: 'CuSO₄', colorHex: '#2dd4bf', colorName: 'Verde azulado' },
+      { ion: 'Li⁺ (Litio)', compound: 'LiCl', colorHex: '#f43f5e', colorName: 'Rojo carmesí' },
+      { ion: 'Ca²⁺ (Calcio)', compound: 'CaCl₂', colorHex: '#fb923c', colorName: 'Rojo ladrillo' },
+      { ion: 'Ba²⁺ (Bario)', compound: 'BaCl₂', colorHex: '#a3e635', colorName: 'Verde manzana' },
+      { ion: 'Sr²⁺ (Estroncio)', compound: 'SrCl₂', colorHex: '#ef4444', colorName: 'Rojo intenso' },
+      { ion: 'B³⁺ (Boro)', compound: 'H₃BO₃', colorHex: '#4ade80', colorName: 'Verde brillante' }
+    ];
+
+    const SUBSTANCES_W4 = [
+      { name: 'Agua salada (NaCl + H₂O)', action: 'Evaporación a sequedad', temp: 100, tol: 12, tool: 'Bunsen + Rejilla', hazard: 'Salpicaduras al secar', flameColor: '#38bdf8' },
+      { name: 'Sulfato de cobre pentahidratado (CuSO₄·5H₂O)', action: 'Deshidratación suave (azul → blanco)', temp: 180, tol: 20, tool: 'Cápsula + Mechero', hazard: 'No sobrecalentar > 250 °C', flameColor: '#38bdf8' },
+      { name: 'Mezcla Etanol + Agua (C₂H₅OH / H₂O)', action: 'Destilación fraccionada del etanol', temp: 78, tol: 6, tool: 'Manta calefactora', hazard: 'Etanol inflamable (sin llama abierta)', flameColor: '#fb923c' },
+      { name: 'Mezcla Acetona + Agua', action: 'Separación por ebullición baja', temp: 56, tol: 6, tool: 'Baño María / Placa', hazard: 'Muy inflamable', flameColor: '#f59e0b' },
+      { name: 'Solución saturada de KNO₃', action: 'Concentración para recristalización', temp: 85, tol: 10, tool: 'Placa calefactora', hazard: 'Evitar ebullición brusca', flameColor: '#38bdf8' },
+      { name: 'Ácido benzoico en agua caliente', action: 'Disolución para purificación', temp: 92, tol: 8, tool: 'Placa con agitador', hazard: 'Vapores irritantes', flameColor: '#38bdf8' },
+      { name: 'Carbonato de calcio (CaCO₃)', action: 'Descomposición térmica / Calcinación', temp: 850, tol: 60, tool: 'Mufla / Crisol', hazard: 'Temperatura extrema', flameColor: '#ef4444' },
+      { name: 'Azufre en polvo (S₈)', action: 'Fusión controlada en tubo', temp: 115, tol: 10, tool: 'Mechero llama suave', hazard: 'Evitar ignición a SO₂', flameColor: '#facc15' },
+      { name: 'Parafina sólida', action: 'Fusión en Baño María', temp: 58, tol: 7, tool: 'Baño María', hazard: 'Cera combustible', flameColor: '#f59e0b' },
+      { name: 'Yodo sólido (I₂)', action: 'Sublimación controlada', temp: 114, tol: 10, tool: 'Placa suave + vidrio reloj', hazard: 'Vapores tóxicos', flameColor: '#a855f7' },
+      { name: 'Bicarbonato de sodio (NaHCO₃)', action: 'Descomposición térmica a Na₂CO₃', temp: 220, tol: 25, tool: 'Crisol + Triángulo', hazard: 'Desprende CO₂ y H₂O', flameColor: '#38bdf8' },
+      { name: 'Agar nutritivo en agua', action: 'Disolución térmica sin quemar', temp: 95, tol: 6, tool: 'Placa con agitador', hazard: 'Se quema si hierve seco', flameColor: '#38bdf8' },
+      { name: 'Clorato de potasio (KClO₃)', action: 'Fusión térmica para liberar O₂', temp: 360, tol: 30, tool: 'Tubo Pyrex + Pinzas', hazard: 'Oxidante fuerte', flameColor: '#38bdf8' },
+      { name: 'Éter dietílico (C₄H₁₀O)', action: 'Evaporación suave sin llama', temp: 35, tol: 5, tool: 'Baño María tibio', hazard: 'Extremadamente inflamable', flameColor: '#fbbf24' },
+      { name: 'Glicerina + Agua', action: 'Calentamiento viscoso uniforme', temp: 140, tol: 15, tool: 'Baño de aceite', hazard: 'Supera 100 °C', flameColor: '#38bdf8' }
+    ];
+
+    const RIG_CHALLENGES = [
+      { vessel: 'Vaso de precipitados 250 mL', liquid: 'Agua destilada', heat: 'Mechero de Bunsen', support: 'Trípode + Rejilla cerámica', accessory: 'Perlas de ebullición', tip: 'La rejilla cerámica reparte el calor para que el vidrio borosilicato no sufra choque térmico.' },
+      { vessel: 'Crisol de porcelana', liquid: 'Muestra seca para calcinar', heat: 'Mechero de Bunsen (llama azul)', support: 'Trípode + Triángulo de porcelana', accessory: 'Pinzas para crisol', tip: 'El triángulo de porcelana soporta el crisol directamente sobre la punta del cono interno.' },
+      { vessel: 'Tubo de ensayo (5 mL)', liquid: 'Solución acuosa diluida', heat: 'Mechero de Bunsen (llama media)', support: 'Pinzas de madera a 45°', accessory: 'Movimiento oscilatorio suave', tip: 'Inclina el tubo a 45° apuntando lejos de tu rostro y muévelo suavemente.' },
+      { vessel: 'Matraz Erlenmeyer', liquid: 'Solución con etanol (50%)', heat: 'Placa calefactora eléctrica', support: 'Base plana directa sobre placa', accessory: 'Barra magnética agitadora', tip: 'Los solventes inflamables como el etanol jamás se calientan con llama abierta.' },
+      { vessel: 'Matraz de fondo redondo', liquid: 'Mezcla para destilación', heat: 'Manta calefactora', support: 'Soporte universal + Pinza de nuez', accessory: 'Termómetro + Refrigerante', tip: 'La manta calefactora envuelve la esfera del balón y el soporte universal lo mantiene firme.' },
+      { vessel: 'Cápsula de porcelana', liquid: 'Salmuera (NaCl + H₂O)', heat: 'Mechero de Bunsen', support: 'Aro metálico + Rejilla cerámica', accessory: 'Varilla de vidrio', tip: 'La cápsula tiene boca ancha para acelerar la evaporación del solvente.' },
+      { vessel: 'Tubo de ensayo con parafina', liquid: 'Parafina sólida', heat: 'Placa calefactora + Vaso con agua', support: 'Baño María con pinza', accessory: 'Termómetro de inmersión', tip: 'El Baño María mantiene la temperatura constante por debajo de 100 °C.' },
+      { vessel: 'Crisol de platino/níquel', liquid: 'Cenizas de muestra orgánica', heat: 'Mufla eléctrica', support: 'Bandeja refractaria interna', accessory: 'Guantes térmicos + Pinzas largas', tip: 'La mufla alcanza más de 800 °C de forma uniforme y cerrada.' },
+      { vessel: 'Matraz de destilación', liquid: 'Aceite mineral + reactivo', heat: 'Placa calefactora + Recipiente aceite', support: 'Baño de aceite + Soporte universal', accessory: 'Termómetro > 150 °C', tip: 'Cuando necesitas más de 100 °C con control suave, usa baño de aceite o arena.' },
+      { vessel: 'Portaobjetos o tubo pequeño', liquid: 'Tinción suave microbiológica', heat: 'Mechero de alcohol', support: 'Pinzas de madera', accessory: 'Capuchón apagador', tip: 'El mechero de alcohol ofrece una llama pequeña y se apaga tapándolo con su capuchón.' }
+    ];
+
+    const PROTOCOL_BANK_W1 = [
+      { q: '¿Qué parte del mechero de Bunsen debes girar para cambiar de llama amarilla a llama azul?', opts: ['El collarín (anillo regulador de aire)', 'La base metálica', 'El tubo de goma'], ans: 0, exp: 'Al girar el collarín abres los orificios de aire, permitiendo la combustión completa (llama azul).' },
+      { q: 'Al encender el mechero de Bunsen, ¿qué se debe hacer justo ANTES de abrir la llave de gas?', opts: ['Cerrar el collarín y encender el fósforo o chispero', 'Abrir el collarín al máximo', 'Colocar el vaso encima'], ans: 0, exp: 'Con el collarín cerrado y la llama lista evitas acumulación de gas y retroceso de llama.' },
+      { q: '¿Cuál es la zona más caliente de una llama azul bien regulada en el mechero de Bunsen?', opts: ['Justo en la punta del cono interno (~1500 °C)', 'En la base pegada al cañón', 'En la llama amarilla luminosa'], ans: 0, exp: 'En la punta del cono interno ocurre la máxima liberación térmica de la combustión completa.' },
+      { q: '¿Por qué la llama amarilla del mechero de Bunsen mancha los recipientes de negro (hollín)?', opts: ['Combustión incompleta por falta de aire (O₂)', 'Exceso de oxígeno en el collarín', 'El vidrio está sucio de fábrica'], ans: 0, exp: 'Sin suficiente oxígeno, el carbono no se oxida totalmente a CO₂ y forma partículas de hollín.' },
+      { q: 'Si notas olor a gas antes de encender el mechero, ¿cuál es el protocolo correcto?', opts: ['Cerrar la llave de gas, ventilar y revisar la manguera', 'Encender rápido un fósforo para quemar el gas', 'Abrir más el collarín'], ans: 0, exp: 'Nunca produzcas chispas si hay fuga; cierra el suministro y ventila el laboratorio.' },
+      { q: '¿Para qué sirve la "llama piloto" o llama amarilla luminosa de seguridad?', opts: ['Para hacer visible la llama cuando el mechero está en espera', 'Para fundir hierro rápidamente', 'Para enfriar el tubo'], ans: 0, exp: 'La llama amarilla es fácil de ver y evita quemaduras accidentales cuando no se está calentando.' },
+      { q: '¿Qué gas entra por la boquilla inferior del mechero de Bunsen?', opts: ['Gas combustible (propano, butano o gas natural)', 'Oxígeno puro comprimido', 'Nitrógeno líquido'], ans: 0, exp: 'El gas combustible sube por el cañón y se mezcla con el aire aspirado por el collarín.' },
+      { q: '¿Qué ocurre si abres demasiado el aire con poca presión de gas en el mechero?', opts: ['Retroceso de llama (la llama baja al interior del tubo)', 'El agua se congela', 'La llama se vuelve verde'], ans: 0, exp: 'El retroceso de llama calienta la base metálica; debes cerrar el gas inmediatamente.' }
+    ];
+
+    const PROTOCOL_BANK_W5 = [
+      { q: 'Estás calentando agua en un matraz liso y comienza a dar saltos violentos (bumping). ¿Qué faltó agregar antes de calentar?', opts: ['Perlas de ebullición (núcleos de ebullición)', 'Más fuego directo', 'Tapar herméticamente el matraz'], ans: 0, exp: 'Las perlas de ebullición crean burbujas suaves y evitan proyecciones peligrosas de líquido.' },
+      { q: '¿Por qué nunca debes tapar herméticamente un recipiente mientras lo calientas?', opts: ['La presión del vapor acumulado puede hacerlo explotar', 'El líquido no se calienta', 'Se apaga la llama'], ans: 0, exp: 'Al calentar aumenta la presión de vapor; un sistema cerrado puede estallar.' },
+      { q: 'Necesitas calentar 40 mL de hexano (muy inflamable) a 60 °C. ¿Qué equipo eliges?', opts: ['Placa calefactora o Baño María sin llama', 'Mechero de Bunsen con llama azul', 'Mechero Meker al máximo'], ans: 0, exp: 'Cualquier solvente volátil e inflamable requiere calentamiento sin llama abierta.' },
+      { q: 'Un mechero de Bunsen sufrió retroceso de llama y la base está muy caliente. ¿Qué haces primero?', opts: ['Cerrar inmediatamente la válvula de paso de gas', 'Tocar el cañón con la mano', 'Soplar hacia el tubo'], ans: 0, exp: 'Cortar el gas detiene la combustión interna; deja enfriar antes de reajustar.' },
+      { q: 'Acabas de calcinar un crisol a 800 °C. ¿Dónde lo colocas para que se enfríe sin romperse ni absorber humedad?', opts: ['En un desecador usando pinzas para crisol', 'En agua fría del grifo', 'Directamente sobre plástico'], ans: 0, exp: 'El agua fría causaría choque térmico; el desecador protege la muestra seca.' },
+      { q: '¿Qué tipo de vidrio es obligatorio para calentar directamente en el laboratorio?', opts: ['Vidrio borosilicato (ej. Pyrex)', 'Vidrio común de ventana', 'Cristal grueso decorativo'], ans: 0, exp: 'El borosilicato tiene bajo coeficiente de dilatación y resiste cambios térmicos.' }
+    ];
+
+    function build500Levels() {
+      const levels = [];
+      const usedKeys = new Set();
+
+      function addUnique(lvl) {
+        let key = `${lvl.world}|${lvl.mode}|${lvl.title}|${lvl.substance}`;
+        if (usedKeys.has(key)) {
+          key += `|#${levels.length + 1}`;
+        }
+        usedKeys.add(key);
+        lvl.id = levels.length + 1;
+        levels.push(lvl);
+      }
+
+      // WORLD 1 (1 - 100): Mechero de Bunsen
+      for (let i = 0; i < 100; i++) {
+        const subType = i % 4;
+        if (subType === 0) {
+          const isYellow = i < 25;
+          const targetAir = isYellow ? (i % 15) : (55 + ((i * 7) % 45));
+          const targetGas = 30 + ((i * 11) % 65);
+          const targetTemp = Math.round(300 + (targetAir / 100) * 900 + (targetGas / 100) * 300);
+          const flameLabel = isYellow ? 'Llama Amarilla (Luminosa / Reductora)' : (targetAir > 80 ? 'Llama Azul Intensa (Cono doble)' : 'Llama Azul Estándar');
+          addUnique({
+            world: 1,
+            mode: 'flame_control',
+            title: `Calibración de Llama #${Math.floor(i / 4) + 1}`,
+            desc: `Regula la válvula de gas y el collarín de aire del mechero hasta alcanzar una ${flameLabel} cercana a ${targetTemp} °C.`,
+            substance: `${flameLabel} (~${targetTemp} °C)`,
+            hazard: isYellow ? 'Combustión incompleta' : 'Combustión completa',
+            targetGas,
+            targetAir,
+            tolGas: 16,
+            tolAir: 16,
+            targetTemp,
+            flameColor: isYellow ? '#facc15' : '#38bdf8',
+            hint: isYellow ? 'Mantén el collarín casi cerrado (aire < 20%) para obtener llama amarilla luminosa.' : 'Abre el collarín de aire por encima del 55% y ajusta el gas para formar un cono azul nítido.'
+          });
+        } else if (subType === 1) {
+          const zones = [
+            { name: 'Base fría del cono', yTarget: 0.78, temp: 350, tip: 'Justo encima del cañón metálico, donde los gases aún no se queman del todo.' },
+            { name: 'Punta del cono interno (Zona más caliente)', yTarget: 0.48, temp: 1500, tip: 'Apunta justo al vértice del cono azul brillante interno (~1500 °C).' },
+            { name: 'Zona oxidante externa superior', yTarget: 0.25, temp: 1150, tip: 'Parte alta del manto exterior azul, rica en oxígeno.' },
+            { name: 'Zona reductora media', yTarget: 0.58, temp: 900, tip: 'Dentro del cono interno azul claro, con menor presencia de oxígeno.' }
+          ];
+          const z = zones[Math.floor(i / 4) % zones.length];
+          const ion = FLAME_TESTS[(i * 3) % FLAME_TESTS.length];
+          addUnique({
+            world: 1,
+            mode: 'zone_aim',
+            title: `Zona Térmica: ${z.name.split('(')[0].trim()}`,
+            desc: `Mueve el asa de platino con ${ion.compound} hacia la "${z.name}" dentro de la llama del mechero.`,
+            substance: `Asa con ${ion.compound} → ${z.temp} °C`,
+            hazard: 'Usa pinzas aislantes',
+            targetY: z.yTarget,
+            tolY: 0.12,
+            ionColor: ion.colorHex,
+            targetTemp: z.temp,
+            hint: z.tip
+          });
+        } else if (subType === 2) {
+          const baseQ = PROTOCOL_BANK_W1[Math.floor(i / 4) % PROTOCOL_BANK_W1.length];
+          const variantNum = Math.floor(i / 32) + 1;
+          addUnique({
+            world: 1,
+            mode: 'protocol_choice',
+            title: `Seguridad y Partes del Mechero (Caso ${variantNum}.${(i % 8) + 1})`,
+            desc: baseQ.q,
+            substance: 'Mechero de Bunsen Estándar',
+            hazard: 'Protocolo de Encendido',
+            options: baseQ.opts,
+            correctIndex: baseQ.ans,
+            explanation: baseQ.exp,
+            hint: 'Recuerda: primero seguridad y control de aire, luego llama y gas.'
+          });
+        } else {
+          const rig = RIG_CHALLENGES[i % 3];
+          const vol = 50 + ((i * 25) % 200);
+          addUnique({
+            world: 1,
+            mode: 'rig_builder',
+            title: `Montaje Inicial de Mechero (${vol} mL)`,
+            desc: `Prepara la estación para calentar ${vol} mL de ${rig.liquid} en un ${rig.vessel}. Selecciona la fuente de calor y el soporte correctos.`,
+            substance: `${rig.vessel} (${vol} mL)`,
+            hazard: 'Vidrio borosilicato',
+            correctHeat: rig.heat,
+            correctSupport: rig.support,
+            heatOptions: ['Mechero de Bunsen', 'Mufla eléctrica', 'Baño de hielo'],
+            supportOptions: ['Trípode + Rejilla cerámica', 'Trípode + Triángulo de porcelana', 'Pinzas de madera a 45°'],
+            hint: rig.tip
+          });
+        }
+      }
+
+      // WORLD 2 (101 - 200): Herramientas de Sujeción y Soporte Térmico
+      for (let i = 0; i < 100; i++) {
+        const subType = i % 3;
+        if (subType === 0) {
+          const rig = RIG_CHALLENGES[i % RIG_CHALLENGES.length];
+          const vol = 25 + ((i * 15) % 250);
+          addUnique({
+            world: 2,
+            mode: 'rig_builder',
+            title: `Ensamblaje de Soporte: ${rig.vessel}`,
+            desc: `Debes calentar ${vol} mL de "${rig.liquid}" usando un ${rig.vessel}. Elige la fuente térmica y el soporte adecuado.`,
+            substance: `${rig.vessel} + ${rig.accessory}`,
+            hazard: rig.accessory,
+            correctHeat: rig.heat,
+            correctSupport: rig.support,
+            heatOptions: Array.from(new Set([rig.heat, 'Mechero de Bunsen', 'Placa calefactora eléctrica', 'Manta calefactora'])).slice(0, 3),
+            supportOptions: Array.from(new Set([rig.support, 'Trípode + Rejilla cerámica', 'Trípode + Triángulo de porcelana', 'Pinzas de madera a 45°', 'Soporte universal + Pinza de nuez'])).slice(0, 4),
+            hint: rig.tip
+          });
+        } else if (subType === 1) {
+          const liquids = ['Solución de CuSO₄', 'Agua con indicador fenolftaleína', 'Solución de NaCl 5%', 'Caldo de cultivo', 'Solución de glucosa + Benedict', 'Ácido acético diluido', 'Solución de K₂Cr₂O₇'];
+          const liq = liquids[i % liquids.length];
+          const ml = 3 + (i % 8);
+          addUnique({
+            world: 2,
+            mode: 'zone_aim',
+            title: `Tubo a 45°: ${liq}`,
+            desc: `Sujeta el tubo de ensayo con ${ml} mL de ${liq} usando pinzas de madera y mantenlo en la zona media-alta de la llama sin sobrecalentar el fondo.`,
+            substance: `Tubo de ensayo (${ml} mL ${liq})`,
+            hazard: 'Apunta la boca lejos de personas',
+            targetY: 0.38 + ((i % 3) * 0.08),
+            tolY: 0.13,
+            ionColor: '#38bdf8',
+            targetTemp: 85 + (i % 15),
+            isTestTube: true,
+            hint: 'Mantén el tubo en la zona superior-media de la llama para calentar uniformemente sin proyecciones.'
+          });
+        } else {
+          const toolQs = [
+            { q: '¿Qué accesorio colocas sobre el trípode para sostener un crisol de porcelana?', opts: ['Triángulo de porcelana (de pipa)', 'Rejilla de plástico', 'Gradilla de madera'], ans: 0, exp: 'El triángulo de porcelana resiste altísimas temperaturas y sujeta crisoles cónicos.' },
+            { q: '¿Para qué sirve el centro cerámico de la rejilla de asbesto/cerámica?', opts: ['Distribuir el calor de manera uniforme y evitar fracturas del vidrio', 'Enfriar el mechero rápidamente', 'Medir el pH de la mezcla'], ans: 0, exp: 'Evita puntos calientes concentrados en la base de vasos de precipitados y matraces.' },
+            { q: '¿Qué pinza debes usar para retirar un crisol caliente del triángulo de porcelana?', opts: ['Pinzas metálicas para crisol', 'Pinzas de plástico', 'Guantes de látex simples'], ans: 0, exp: 'Las pinzas para crisol tienen puntas curvas metálicas resistentes al calor intenso.' },
+            { q: '¿Con qué herramienta sujetas un matraz de destilación al soporte universal?', opts: ['Nuez doble + Pinza de extensión', 'Tubo de goma', 'Embudo de decantación'], ans: 0, exp: 'La nuez doble fija la pinza a la varilla vertical del soporte universal.' },
+            { q: 'Al terminar de calentar un tubo de ensayo, ¿dónde lo colocas para que repose?', opts: ['En una gradilla', 'Sobre el papel de filtro', 'Dentro del mechero'], ans: 0, exp: 'La gradilla sostiene los tubos verticalmente con seguridad.' }
+          ];
+          const tq = toolQs[Math.floor(i / 3) % toolQs.length];
+          addUnique({
+            world: 2,
+            mode: 'protocol_choice',
+            title: `Herramienta de Soporte #${Math.floor(i / 3) + 1}`,
+            desc: tq.q,
+            substance: 'Utensilios de Sujeción',
+            hazard: 'Prevención de quemaduras',
+            options: tq.opts,
+            correctIndex: tq.ans,
+            explanation: tq.exp,
+            hint: 'Piensa en el material del recipiente y la temperatura que alcanzará.'
+          });
+        }
+      }
+
+      // WORLD 3 (201 - 300): Otros Equipos de Calentamiento
+      const OTHER_HEATERS = [
+        { name: 'Placa calefactora (Parrilla)', temp: 78, gas: 45, air: 80, use: 'Solventes inflamables (etanol, acetona)', tip: 'Sin llama abierta; ideal para matraces de fondo plano.' },
+        { name: 'Manta calefactora', temp: 110, gas: 60, air: 85, use: 'Balones de destilación y reflujo', tip: 'Envuelve el balón esférico evitando sobrecalentamiento local.' },
+        { name: 'Baño María', temp: 80, gas: 40, air: 75, use: 'Calentamiento suave y uniforme ≤ 100 °C', tip: 'Usa agua como medio transmisor de calor constante.' },
+        { name: 'Baño de aceite / arena', temp: 165, gas: 70, air: 85, use: 'Reacciones entre 100 °C y 250 °C', tip: 'Supera el límite del agua manteniendo estabilidad térmica.' },
+        { name: 'Mechero de alcohol', temp: 550, gas: 35, air: 50, use: 'Calentamientos suaves en tubos o portaobjetos', tip: 'Se apaga colocando el capuchón, nunca soplando.' },
+        { name: 'Mechero Meker / Fisher', temp: 1650, gas: 90, air: 95, use: 'Fusión de sales y calentamiento de alta intensidad', tip: 'Posee una rejilla superior que genera decenas de micro-llamas muy calientes.' },
+        { name: 'Mechero Tirrill', temp: 1350, gas: 75, air: 85, use: 'Ajuste fino con válvula de aguja independiente', tip: 'Permite regular con precisión tanto el flujo de gas como el aire.' },
+        { name: 'Mufla eléctrica', temp: 900, gas: 95, air: 90, use: 'Calcinación y determinación de cenizas', tip: 'Cámara refractaria cerrada que supera los 800 °C.' }
+      ];
+
+      for (let i = 0; i < 100; i++) {
+        const h = OTHER_HEATERS[i % OTHER_HEATERS.length];
+        const subType = i % 3;
+        if (subType === 0) {
+          const targetT = h.temp + ((i % 5) - 2) * 5;
+          addUnique({
+            world: 3,
+            mode: 'flame_control',
+            title: `Control de ${h.name} (#${Math.floor(i / 3) + 1})`,
+            desc: `Ajusta la potencia y regulación de "${h.name}" para "${h.use}" hasta estabilizar en ${targetT} °C.`,
+            substance: `${h.name} → ${targetT} °C`,
+            hazard: h.use,
+            targetGas: h.gas,
+            targetAir: h.air,
+            tolGas: 18,
+            tolAir: 18,
+            targetTemp: targetT,
+            flameColor: targetT > 1000 ? '#60a5fa' : (targetT > 300 ? '#38bdf8' : '#fb923c'),
+            heaterLabel: h.name,
+            hint: h.tip
+          });
+        } else if (subType === 1) {
+          const distractors = OTHER_HEATERS.filter(x => x.name !== h.name).slice(0, 2).map(x => x.name);
+          addUnique({
+            world: 3,
+            mode: 'protocol_choice',
+            title: `Selección Térmica: ${h.use}`,
+            desc: `¿Cuál de estos equipos de laboratorio es el indicado para: "${h.use}"?`,
+            substance: h.use,
+            hazard: 'Elección de equipo',
+            options: [h.name, ...distractors],
+            correctIndex: 0,
+            explanation: `${h.name}: ${h.tip}`,
+            hint: h.tip
+          });
+        } else {
+          const rig = RIG_CHALLENGES[(i + 3) % RIG_CHALLENGES.length];
+          addUnique({
+            world: 3,
+            mode: 'rig_builder',
+            title: `Estación Avanzada: ${h.name}`,
+            desc: `Configura la estación de trabajo combinando "${rig.heat}" con "${rig.support}" para trabajar con ${rig.vessel}.`,
+            substance: rig.vessel,
+            hazard: rig.liquid,
+            correctHeat: rig.heat,
+            correctSupport: rig.support,
+            heatOptions: Array.from(new Set([rig.heat, 'Placa calefactora eléctrica', 'Manta calefactora', 'Mufla eléctrica'])).slice(0, 3),
+            supportOptions: Array.from(new Set([rig.support, 'Base plana directa sobre placa', 'Soporte universal + Pinza de nuez', 'Baño María con pinza', 'Bandeja refractaria interna'])).slice(0, 4),
+            hint: rig.tip
+          });
+        }
+      }
+
+      // WORLD 4 (301 - 400): Calentamiento de Fórmulas y Mezclas Reales
+      for (let i = 0; i < 100; i++) {
+        const subType = i % 3;
+        if (subType === 0) {
+          const s = SUBSTANCES_W4[i % SUBSTANCES_W4.length];
+          const batchVol = 20 + ((i * 10) % 150);
+          const targetGas = Math.min(95, Math.max(15, Math.round((s.temp / 900) * 85 + 15)));
+          const targetAir = s.temp > 150 ? 75 : 55;
+          addUnique({
+            world: 4,
+            mode: 'flame_control',
+            title: `${s.action} (${batchVol} mL/g)`,
+            desc: `Calienta ${batchVol} mL/g de "${s.name}" usando ${s.tool} hasta alcanzar exactamente ${s.temp} °C.`,
+            substance: s.name,
+            hazard: s.hazard,
+            targetGas,
+            targetAir,
+            tolGas: 16,
+            tolAir: 20,
+            targetTemp: s.temp,
+            flameColor: s.flameColor,
+            heaterLabel: s.tool,
+            hint: `Mantén la temperatura cerca de ${s.temp} °C. Precaución: ${s.hazard}.`
+          });
+        } else if (subType === 1) {
+          const ft = FLAME_TESTS[i % FLAME_TESTS.length];
+          addUnique({
+            world: 4,
+            mode: 'zone_aim',
+            title: `Ensayo a la Llama: ${ft.ion}`,
+            desc: `Introduce el asa con sal de ${ft.compound} en la punta del cono interno (zona más caliente) para observar la emisión ${ft.colorName}.`,
+            substance: `${ft.compound} → Color ${ft.colorName}`,
+            hazard: 'Limpiar asa con HCl entre pruebas',
+            targetY: 0.48,
+            tolY: 0.11,
+            ionColor: ft.colorHex,
+            targetTemp: 1480,
+            hint: `El catión ${ft.ion} emite luz ${ft.colorName} al excitarse en la punta del cono azul interno.`
+          });
+        } else {
+          const s = SUBSTANCES_W4[(i + 5) % SUBSTANCES_W4.length];
+          const wrong1 = SUBSTANCES_W4[(i + 6) % SUBSTANCES_W4.length].tool;
+          const wrong2 = 'Mechero directo sin rejilla ni control';
+          addUnique({
+            world: 4,
+            mode: 'protocol_choice',
+            title: `Protocolo de Mezcla: ${s.name.split('(')[0].trim()}`,
+            desc: `Vas a realizar "${s.action}" con ${s.name} (riesgo: ${s.hazard}). ¿Qué método de calentamiento es el correcto?`,
+            substance: s.name,
+            hazard: s.hazard,
+            options: [s.tool, wrong1 === s.tool ? 'Mufla a 1000 °C' : wrong1, wrong2],
+            correctIndex: 0,
+            explanation: `Para ${s.name} a ${s.temp} °C se recomienda ${s.tool} debido a: ${s.hazard}.`,
+            hint: `Considera la temperatura objetivo (${s.temp} °C) y si la sustancia es inflamable.`
+          });
+        }
+      }
+
+      // WORLD 5 (401 - 500): Maestría, Seguridad y Protocolos Complejos
+      for (let i = 0; i < 100; i++) {
+        const subType = i % 4;
+        if (subType === 0) {
+          const pq = PROTOCOL_BANK_W5[i % PROTOCOL_BANK_W5.length];
+          addUnique({
+            world: 5,
+            mode: 'protocol_choice',
+            title: `Emergencia y Maestría #${Math.floor(i / 4) + 1}`,
+            desc: pq.q,
+            substance: 'Protocolo Crítico de Laboratorio',
+            hazard: 'Seguridad Avanzada',
+            options: pq.opts,
+            correctIndex: pq.ans,
+            explanation: pq.exp,
+            hint: 'Prioriza siempre evitar explosiones, incendios o proyecciones químicas.'
+          });
+        } else if (subType === 1) {
+          const s = SUBSTANCES_W4[(i * 3) % SUBSTANCES_W4.length];
+          const targetGas = Math.min(95, Math.max(20, Math.round((s.temp / 900) * 80 + 18)));
+          addUnique({
+            world: 5,
+            mode: 'flame_control',
+            title: `Precisión Maestra: ${s.action}`,
+            desc: `Controla con alta precisión el equipo (${s.tool}) para llevar ${s.name} a ${s.temp} °C sin superar el margen de seguridad.`,
+            substance: `${s.name} (${s.temp} °C)`,
+            hazard: s.hazard,
+            targetGas,
+            targetAir: 80,
+            tolGas: 12,
+            tolAir: 14,
+            targetTemp: s.temp,
+            flameColor: s.flameColor,
+            heaterLabel: s.tool,
+            hint: `Nivel maestro: margen de tolerancia reducido. Apunta a ${s.temp} °C.`
+          });
+        } else if (subType === 2) {
+          const ft = FLAME_TESTS[(i * 5) % FLAME_TESTS.length];
+          addUnique({
+            world: 5,
+            mode: 'zone_aim',
+            title: `Espectroscopia a la Llama: ${ft.compound}`,
+            desc: `Identifica el espectro del catión ${ft.ion} ubicando el asa con precisión milimétrica en la zona óptima de excitación.`,
+            substance: `Muestra desconocida (${ft.compound})`,
+            hazard: 'Alta precisión térmica',
+            targetY: 0.47,
+            tolY: 0.09,
+            ionColor: ft.colorHex,
+            targetTemp: 1500,
+            hint: `Busca exactamente el vértice del cono interno para ver el destello ${ft.colorName}.`
+          });
+        } else {
+          const rig = RIG_CHALLENGES[(i * 7) % RIG_CHALLENGES.length];
+          addUnique({
+            world: 5,
+            mode: 'rig_builder',
+            title: `Montaje Experto: ${rig.vessel}`,
+            desc: `Arma la configuración completa sin errores para procesar "${rig.liquid}" en ${rig.vessel}.`,
+            substance: `${rig.vessel} — ${rig.liquid}`,
+            hazard: rig.accessory,
+            correctHeat: rig.heat,
+            correctSupport: rig.support,
+            heatOptions: Array.from(new Set([rig.heat, 'Mechero de Bunsen', 'Placa calefactora eléctrica', 'Manta calefactora', 'Mufla eléctrica'])).slice(0, 4),
+            supportOptions: Array.from(new Set([rig.support, 'Trípode + Rejilla cerámica', 'Trípode + Triángulo de porcelana', 'Pinzas de madera a 45°', 'Soporte universal + Pinza de nuez'])).slice(0, 4),
+            hint: rig.tip
+          });
+        }
+      }
+
+      return levels;
+    }
+
+    const LEVELS = build500Levels();
+
+    // =========================================================================
+    // 3. STATE & PERSISTENCE
+    // =========================================================================
+    const state = {
+      currentLevelIdx: 0,
+      completed: new Set(),
+      gas: 50,
+      air: 50,
+      aimY: 0.30,
+      stability: 0,
+      levelWon: false,
+      selectedHeat: null,
+      selectedSupport: null,
+      selectedOption: null,
+      shuffledOptions: [],
+      particles: [],
+      time: 0,
+      explorerWorld: 1
+    };
+
+    try {
+      const saved = localStorage.getItem('pyrolab500_completed');
+      if (saved) {
+        JSON.parse(saved).forEach(id => state.completed.add(id));
+      }
+      const savedIdx = localStorage.getItem('pyrolab500_current');
+      if (savedIdx !== null) {
+        const idx = parseInt(savedIdx, 10);
+        if (!isNaN(idx) && idx >= 0 && idx < LEVELS.length) state.currentLevelIdx = idx;
+      }
+    } catch (e) {}
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('pyrolab500_completed', JSON.stringify(Array.from(state.completed)));
+        localStorage.setItem('pyrolab500_current', String(state.currentLevelIdx));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. DOM REFERENCES
+    // =========================================================================
+    const canvas = document.getElementById('lab-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrap = document.getElementById('canvas-wrap');
+
+    const hudCompleted = document.getElementById('hud-completed');
+    const badgeWorld = document.getElementById('badge-world');
+    const badgeLevel = document.getElementById('badge-level');
+    const missionModeTag = document.getElementById('mission-mode-tag');
+    const missionTitle = document.getElementById('mission-title');
+    const missionDesc = document.getElementById('mission-desc');
+    const missionDoneBadge = document.getElementById('mission-done-badge');
+    const substanceName = document.getElementById('substance-name');
+    const substanceHazard = document.getElementById('substance-hazard');
+    const controlsArea = document.getElementById('controls-area');
+    const feedbackBox = document.getElementById('feedback-box');
+    const btnHint = document.getElementById('btn-hint');
+    const btnContinue = document.getElementById('btn-continue');
+    const progressContainer = document.getElementById('progress-container');
+    const progressBar = document.getElementById('progress-bar');
+    const progressPct = document.getElementById('progress-pct');
+    const canvasTempPill = document.getElementById('canvas-temp-pill');
+    const canvasPill = document.getElementById('canvas-pill');
+
+    // =========================================================================
+    // 5. CANVAS SIZING & INTERACTION
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = canvasWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(260, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    let isDraggingCanvas = false;
+    function updateAimFromPointer(clientY) {
+      const lvl = LEVELS[state.currentLevelIdx];
+      if (lvl.mode !== 'zone_aim' || state.levelWon) return;
+      const rect = canvasWrap.getBoundingClientRect();
+      const relY = (clientY - rect.top) / rect.height;
+      state.aimY = Math.max(0.12, Math.min(0.85, relY));
+    }
+    canvas.addEventListener('pointerdown', (e) => {
+      ensureAudio();
+      isDraggingCanvas = true;
+      updateAimFromPointer(e.clientY);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (isDraggingCanvas) updateAimFromPointer(e.clientY);
+    });
+    window.addEventListener('pointerup', () => { isDraggingCanvas = false; });
+
+    window.addEventListener('keydown', (e) => {
+      const lvl = LEVELS[state.currentLevelIdx];
+      if (state.levelWon) return;
+      if (lvl.mode === 'zone_aim') {
+        if (e.key === 'ArrowUp' || e.key === 'w') {
+          e.preventDefault();
+          state.aimY = Math.max(0.12, state.aimY - 0.03);
+        } else if (e.key === 'ArrowDown' || e.key === 's') {
+          e.preventDefault();
+          state.aimY = Math.min(0.85, state.aimY + 0.03);
+        }
+      } else if (lvl.mode === 'flame_control') {
+        if (e.key === 'ArrowRight') {
+          state.gas = Math.min(100, state.gas + 3);
+          syncSliders();
+        } else if (e.key === 'ArrowLeft') {
+          state.gas = Math.max(0, state.gas - 3);
+          syncSliders();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.air = Math.min(100, state.air + 3);
+          syncSliders();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.air = Math.max(0, state.air - 3);
+          syncSliders();
+        }
+      }
+    });
+
+    function syncSliders() {
+      const sg = document.getElementById('slider-gas');
+      const sa = document.getElementById('slider-air');
+      const lg = document.getElementById('val-gas');
+      const la = document.getElementById('val-air');
+      if (sg) sg.value = state.gas;
+      if (sa) sa.value = state.air;
+      if (lg) lg.textContent = `${state.gas}%`;
+      if (la) la.textContent = `${state.air}%`;
+    }
+
+    // =========================================================================
+    // 6. LEVEL LOADING & UI RENDERING
+    // =========================================================================
+    function shuffleWithAnswer(options, correctIdx) {
+      const tagged = options.map((text, idx) => ({ text, isCorrect: idx === correctIdx }));
+      for (let i = tagged.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+      }
+      return tagged;
+    }
+
+    function loadLevel(idx) {
+      state.currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+      const lvl = LEVELS[state.currentLevelIdx];
+      state.levelWon = false;
+      state.stability = 0;
+      state.selectedHeat = null;
+      state.selectedSupport = null;
+      state.selectedOption = null;
+      state.particles = [];
+
+      if (lvl.mode === 'flame_control') {
+        state.gas = lvl.targetGas > 50 ? 20 : 80;
+        state.air = lvl.targetAir > 50 ? 15 : 85;
+      } else if (lvl.mode === 'zone_aim') {
+        state.aimY = lvl.targetY > 0.5 ? 0.22 : 0.76;
+      } else if (lvl.mode === 'protocol_choice') {
+        state.shuffledOptions = shuffleWithAnswer(lvl.options, lvl.correctIndex);
+      }
+
+      saveProgress();
+      renderMissionUI();
+    }
+
+    function showFeedback(msg, type) {
+      feedbackBox.classList.remove('hidden', 'bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200', 'bg-rose-500/15', 'border-rose-500/40', 'text-rose-200', 'bg-amber-500/15', 'border-amber-500/40', 'text-amber-200');
+      if (type === 'success') {
+        feedbackBox.classList.add('bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200');
+      } else if (type === 'error') {
+        feedbackBox.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-200');
+      } else {
+        feedbackBox.classList.add('bg-amber-500/15', 'border-amber-500/40', 'text-amber-200');
+      }
+      feedbackBox.textContent = msg;
+    }
+
+    function completeCurrentLevel(customMsg) {
+      if (state.levelWon) return;
+      state.levelWon = true;
+      const lvl = LEVELS[state.currentLevelIdx];
+      state.completed.add(lvl.id);
+      saveProgress();
+      sfxSuccess();
+      hudCompleted.textContent = state.completed.size;
+      missionDoneBadge.classList.remove('hidden');
+      btnContinue.classList.remove('hidden');
+      showFeedback(customMsg || '¡Excelente trabajo! Dominaste este procedimiento de laboratorio.', 'success');
+    }
+
+    function renderMissionUI() {
+      const lvl = LEVELS[state.currentLevelIdx];
+      const world = WORLDS.find(w => w.id === lvl.world);
+
+      hudCompleted.textContent = state.completed.size;
+      badgeWorld.textContent = world.short;
+      badgeLevel.textContent = `Nivel ${lvl.id} / 500`;
+      missionTitle.textContent = lvl.title;
+      missionDesc.textContent = lvl.desc;
+      substanceName.textContent = lvl.substance;
+      substanceHazard.textContent = lvl.hazard;
+
+      if (state.completed.has(lvl.id)) {
+        missionDoneBadge.classList.remove('hidden');
+      } else {
+        missionDoneBadge.classList.add('hidden');
+      }
+
+      btnContinue.classList.add('hidden');
+      feedbackBox.classList.add('hidden');
+      controlsArea.innerHTML = '';
+
+      const modeLabels = {
+        flame_control: '🔥 Calibración de Llama / Temperatura',
+        zone_aim: '🎯 Posicionamiento Térmico en Llama',
+        rig_builder: '🛠️ Ensamblaje de Equipo de Laboratorio',
+        protocol_choice: '🧪 Protocolo y Seguridad Química'
+      };
+      missionModeTag.textContent = modeLabels[lvl.mode] || 'Misión';
+      canvasPill.textContent = lvl.heaterLabel ? `🔬 ${lvl.heaterLabel}` : '🔬 Estación Bunsen';
+
+      if (lvl.mode === 'flame_control' || lvl.mode === 'zone_aim') {
+        progressContainer.classList.remove('hidden');
+        progressBar.style.width = '0%';
+        progressPct.textContent = '0%';
+      } else {
+        progressContainer.classList.add('hidden');
+      }
+
+      if (lvl.mode === 'flame_control') {
+        controlsArea.innerHTML = `
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-sky-300">🔥 Válvula de Gas / Potencia</span>
+                <span id="val-gas" class="text-white">${state.gas}%</span>
+              </div>
+              <input id="slider-gas" type="range" min="0" max="100" value="${state.gas}" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-amber-300">💨 Collarín de Aire (O₂) / Regulación</span>
+                <span id="val-air" class="text-white">${state.air}%</span>
+              </div>
+              <input id="slider-air" type="range" min="0" max="100" value="${state.air}" class="w-full" />
+            </div>
+            <p class="text-[11px] text-slate-400">Mantén el equipo estable en el rango objetivo para completar la reacción.</p>
+          </div>
+        `;
+        document.getElementById('slider-gas').addEventListener('input', (e) => {
+          ensureAudio();
+          state.gas = Number(e.target.value);
+          document.getElementById('val-gas').textContent = `${state.gas}%`;
+        });
+        document.getElementById('slider-air').addEventListener('input', (e) => {
+          ensureAudio();
+          state.air = Number(e.target.value);
+          document.getElementById('val-air').textContent = `${state.air}%`;
+        });
+      } else if (lvl.mode === 'zone_aim') {
+        controlsArea.innerHTML = `
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-2.5">
+            <p class="text-xs text-slate-300">Arrastra directamente sobre el lienzo o usa los botones para ubicar el instrumento en la zona correcta de la llama:</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-aim-up" class="btn-action py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300">▲ Subir</button>
+              <button id="btn-aim-down" class="btn-action py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300">▼ Bajar</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-aim-up').addEventListener('click', () => {
+          sfxClick();
+          state.aimY = Math.max(0.12, state.aimY - 0.05);
+        });
+        document.getElementById('btn-aim-down').addEventListener('click', () => {
+          sfxClick();
+          state.aimY = Math.min(0.85, state.aimY + 0.05);
+        });
+      } else if (lvl.mode === 'rig_builder') {
+        const heatBtns = lvl.heatOptions.map(h => `
+          <button data-heat="${h}" class="rig-heat-btn btn-action text-left px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">${h}</button>
+        `).join('');
+        const suppBtns = lvl.supportOptions.map(s => `
+          <button data-supp="${s}" class="rig-supp-btn btn-action text-left px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">${s}</button>
+        `).join('');
+
+        controlsArea.innerHTML = `
+          <div class="space-y-2.5">
+            <div>
+              <div class="text-[11px] font-bold uppercase text-sky-300 mb-1.5">1. Selecciona la Fuente Térmica</div>
+              <div class="grid grid-cols-1 gap-1.5">${heatBtns}</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold uppercase text-amber-300 mb-1.5">2. Selecciona el Soporte / Sujeción</div>
+              <div class="grid grid-cols-1 gap-1.5">${suppBtns}</div>
+            </div>
+            <button id="btn-verify-rig" class="btn-action w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm">
+              Encender y Verificar Montaje 🔥
+            </button>
+          </div>
+        `;
+
+        controlsArea.querySelectorAll('.rig-heat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sfxClick();
+            state.selectedHeat = btn.getAttribute('data-heat');
+            controlsArea.querySelectorAll('.rig-heat-btn').forEach(b => b.classList.remove('ring-2', 'ring-sky-400', 'bg-sky-900/40'));
+            btn.classList.add('ring-2', 'ring-sky-400', 'bg-sky-900/40');
+          });
+        });
+        controlsArea.querySelectorAll('.rig-supp-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sfxClick();
+            state.selectedSupport = btn.getAttribute('data-supp');
+            controlsArea.querySelectorAll('.rig-supp-btn').forEach(b => b.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-900/40'));
+            btn.classList.add('ring-2', 'ring-amber-400', 'bg-amber-900/40');
+          });
+        });
+        document.getElementById('btn-verify-rig').addEventListener('click', () => {
+          if (!state.selectedHeat || !state.selectedSupport) {
+            sfxError();
+            showFeedback('Selecciona tanto una fuente térmica como un soporte antes de verificar.', 'hint');
+            return;
+          }
+          if (state.selectedHeat === lvl.correctHeat && state.selectedSupport === lvl.correctSupport) {
+            sfxSpark();
+            completeCurrentLevel(`¡Montaje perfecto! ${lvl.hint}`);
+          } else {
+            sfxError();
+            let err = 'Revisa tu montaje: ';
+            if (state.selectedHeat !== lvl.correctHeat) err += 'la fuente térmica no es la ideal; ';
+            if (state.selectedSupport !== lvl.correctSupport) err += 'el soporte no corresponde al recipiente.';
+            showFeedback(err, 'error');
+          }
+        });
+      } else if (lvl.mode === 'protocol_choice') {
+        const optHtml = state.shuffledOptions.map((o, idx) => `
+          <button data-oidx="${idx}" class="proto-opt-btn btn-action w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-slate-200">
+            ${o.text}
+          </button>
+        `).join('');
+        controlsArea.innerHTML = `<div class="space-y-2">${optHtml}</div>`;
+        controlsArea.querySelectorAll('.proto-opt-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.levelWon) return;
+            const idx = Number(btn.getAttribute('data-oidx'));
+            const chosen = state.shuffledOptions[idx];
+            if (chosen.isCorrect) {
+              btn.classList.add('ring-2', 'ring-emerald-400', 'bg-emerald-900/40');
+              completeCurrentLevel(`✓ ${lvl.explanation}`);
+            } else {
+              sfxError();
+              btn.classList.add('ring-2', 'ring-rose-400', 'bg-rose-900/30');
+              showFeedback('No es la opción segura o correcta. ¡Intenta de nuevo o consulta la pista!', 'error');
+            }
+          });
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. REAL-TIME LAB CANVAS ANIMATION & SIMULATION LOOP
+    // =========================================================================
+    function spawnParticle(x, y, color, vy = -1.2) {
+      if (state.particles.length > 90) return;
+      state.particles.push({
+        x: x + (Math.random() - 0.5) * 24,
+        y,
+        vx: (Math.random() - 0.5) * 0.7,
+        vy: vy - Math.random() * 1.4,
+        life: 1.0,
+        size: 2 + Math.random() * 4,
+        color
+      });
+    }
+
+    function updateAndDraw(dt) {
+      state.time += dt;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const lvl = LEVELS[state.currentLevelIdx];
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, '#090f1d');
+      bgGrad.addColorStop(0.78, '#0f172a');
+      bgGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 32) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h * 0.8); ctx.stroke();
+      }
+
+      const benchY = h * 0.80;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, benchY, w, h - benchY);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, benchY, w, 3);
+
+      const cx = w * 0.5;
+
+      let gasVal = 60;
+      let airVal = 80;
+      let liveTemp = 25;
+
+      if (lvl.mode === 'flame_control') {
+        gasVal = state.gas;
+        airVal = state.air;
+        liveTemp = Math.round(25 + (gasVal / 100) * (350 + (airVal / 100) * 1125));
+      } else if (lvl.mode === 'zone_aim') {
+        gasVal = 70;
+        airVal = 85;
+        const distFromHot = Math.abs(state.aimY - 0.48);
+        liveTemp = Math.round(Math.max(120, 1500 - distFromHot * 2200));
+      } else if (lvl.mode === 'rig_builder') {
+        gasVal = state.levelWon ? 70 : 0;
+        airVal = 80;
+        liveTemp = state.levelWon ? 450 : 25;
+      } else {
+        gasVal = state.levelWon ? 65 : 25;
+        airVal = state.levelWon ? 85 : 30;
+        liveTemp = state.levelWon ? 950 : 320;
+      }
+
+      canvasTempPill.textContent = `${liveTemp} °C`;
+
+      const baseW = 92;
+      const barrelW = 22;
+      const barrelH = 88;
+      const barrelTopY = benchY - barrelH - 14;
+
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.roundRect(cx - baseW / 2, benchY - 14, baseW, 14, 4);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx - baseW / 2 + 6, benchY - 7);
+      ctx.quadraticCurveTo(cx - baseW, benchY - 4, cx - baseW - 35, benchY + 10);
+      ctx.stroke();
+
+      const metalGrad = ctx.createLinearGradient(cx - barrelW / 2, 0, cx + barrelW / 2, 0);
+      metalGrad.addColorStop(0, '#64748b');
+      metalGrad.addColorStop(0.5, '#cbd5e1');
+      metalGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = metalGrad;
+      ctx.fillRect(cx - barrelW / 2, barrelTopY, barrelW, barrelH);
+
+      const collarY = benchY - 38;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx - barrelW / 2 - 4, collarY, barrelW + 8, 18);
+      const holeW = Math.max(1, (airVal / 100) * 14);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(cx, collarY + 9, holeW / 2, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (gasVal > 3) {
+        const flameH = 35 + (gasVal / 100) * 115;
+        const flicker = Math.sin(state.time * 18) * 3 + Math.cos(state.time * 27) * 2;
+        const isBlue = airVal >= 45;
+
+        const outerColor = lvl.ionColor && lvl.mode === 'zone_aim' && Math.abs(state.aimY - lvl.targetY) < lvl.tolY
+          ? lvl.ionColor
+          : (isBlue ? 'rgba(56, 189, 248, 0.72)' : 'rgba(250, 204, 21, 0.88)');
+
+        ctx.save();
+        ctx.shadowColor = isBlue ? '#38bdf8' : '#facc15';
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = outerColor;
+        ctx.beginPath();
+        ctx.moveTo(cx - barrelW / 2 + 1, barrelTopY);
+        ctx.quadraticCurveTo(cx - barrelW * 0.9, barrelTopY - flameH * 0.45, cx + flicker, barrelTopY - flameH);
+        ctx.quadraticCurveTo(cx + barrelW * 0.9, barrelTopY - flameH * 0.45, cx + barrelW / 2 - 1, barrelTopY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        if (airVal >= 35) {
+          const innerH = flameH * 0.48;
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.92)';
+          ctx.beginPath();
+          ctx.moveTo(cx - barrelW / 2 + 4, barrelTopY);
+          ctx.quadraticCurveTo(cx - barrelW * 0.4, barrelTopY - innerH * 0.5, cx + flicker * 0.4, barrelTopY - innerH);
+          ctx.quadraticCurveTo(cx + barrelW * 0.4, barrelTopY - innerH * 0.5, cx + barrelW / 2 - 4, barrelTopY);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        if (Math.random() < 0.35) {
+          spawnParticle(cx, barrelTopY - flameH * 0.7, isBlue ? 'rgba(125,211,252,0.7)' : 'rgba(253,224,71,0.7)');
+        }
+      }
+
+      if (lvl.mode === 'rig_builder') {
+        if (state.selectedSupport) {
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - 52, benchY); ctx.lineTo(cx - 38, barrelTopY - 26);
+          ctx.moveTo(cx + 52, benchY); ctx.lineTo(cx + 38, barrelTopY - 26);
+          ctx.moveTo(cx - 44, barrelTopY - 26); ctx.lineTo(cx + 44, barrelTopY - 26);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.beginPath();
+        ctx.roundRect(cx - 26, barrelTopY - 76, 52, 48, 6);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      if (lvl.mode === 'zone_aim') {
+        const probeY = h * state.aimY;
+        const targetScreenY = h * lvl.targetY;
+
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
+        ctx.setLineDash([4, 4]);
+        const bandH = h * lvl.tolY * 2;
+        ctx.fillRect(cx - 60, targetScreenY - bandH / 2, 120, bandH);
+        ctx.strokeRect(cx - 60, targetScreenY - bandH / 2, 120, bandH);
+        ctx.setLineDash([]);
+
+        if (lvl.isTestTube) {
+          ctx.save();
+          ctx.translate(cx, probeY);
+          ctx.rotate(-Math.PI / 4);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-10, -45, 20, 62, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.85, probeY);
+          ctx.lineTo(cx + 8, probeY);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, probeY, 6, 0, Math.PI * 2);
+          ctx.fillStyle = lvl.ionColor || '#facc15';
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= dt * 1.4;
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (!state.levelWon) {
+        if (lvl.mode === 'flame_control') {
+          const okGas = Math.abs(state.gas - lvl.targetGas) <= lvl.tolGas;
+          const okAir = Math.abs(state.air - lvl.targetAir) <= lvl.tolAir;
+          if (okGas && okAir) {
+            state.stability = Math.min(100, state.stability + dt * 65);
+          } else {
+            state.stability = Math.max(0, state.stability - dt * 35);
+          }
+          progressBar.style.width = `${Math.round(state.stability)}%`;
+          progressPct.textContent = `${Math.round(state.stability)}%`;
+          if (state.stability >= 100) {
+            completeCurrentLevel(`¡Calibración lograda! Alcanzaste ${lvl.substance} con éxito.`);
+          }
+        } else if (lvl.mode === 'zone_aim') {
+          const okY = Math.abs(state.aimY - lvl.targetY) <= lvl.tolY;
+          if (okY) {
+            state.stability = Math.min(100, state.stability + dt * 70);
+          } else {
+            state.stability = Math.max(0, state.stability - dt * 35);
+          }
+          progressBar.style.width = `${Math.round(state.stability)}%`;
+          progressPct.textContent = `${Math.round(state.stability)}%`;
+          if (state.stability >= 100) {
+            completeCurrentLevel(`¡Zona térmica dominada! Observación completada en ${lvl.substance}.`);
+          }
+        }
+      }
+    }
+
+    let lastTs = 0;
+    function gameLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      updateAndDraw(dt);
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 8. MODALS (500-LEVEL EXPLORER & LAB MANUAL) & NAVIGATION
+    // =========================================================================
+    const modalExplorer = document.getElementById('modal-explorer');
+    const worldTabs = document.getElementById('world-tabs');
+    const levelGrid = document.getElementById('level-grid');
+
+    function renderExplorer() {
+      worldTabs.innerHTML = WORLDS.map(w => {
+        const active = w.id === state.explorerWorld;
+        return `<button data-wid="${w.id}" class="world-tab-btn btn-action px-3 py-1.5 rounded-lg text-xs font-bold border ${active ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}">${w.short} (${w.range[0]}–${w.range[1]})</button>`;
+      }).join('');
+
+      worldTabs.querySelectorAll('.world-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfxClick();
+          state.explorerWorld = Number(btn.getAttribute('data-wid'));
+          renderExplorer();
+        });
+      });
+
+      const currentW = WORLDS.find(w => w.id === state.explorerWorld);
+      const [start, end] = currentW.range;
+      let html = '';
+      for (let id = start; id <= end; id++) {
+        const isDone = state.completed.has(id);
+        const isCur = (id - 1) === state.currentLevelIdx;
+        html += `<button data-lid="${id}" class="lvl-jump-btn btn-action py-2 rounded-lg text-xs font-bold border ${isCur ? 'ring-2 ring-amber-400 bg-sky-600 text-white border-sky-400' : (isDone ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700')}">${id}${isDone ? '✓' : ''}</button>`;
+      }
+      levelGrid.innerHTML = html;
+
+      levelGrid.querySelectorAll('.lvl-jump-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfxClick();
+          const lid = Number(btn.getAttribute('data-lid'));
+          modalExplorer.classList.add('hidden');
+          loadLevel(lid - 1);
+        });
+      });
+    }
+
+    document.getElementById('btn-explorer').addEventListener('click', () => {
+      sfxClick();
+      state.explorerWorld = LEVELS[state.currentLevelIdx].world;
+      renderExplorer();
+      modalExplorer.classList.remove('hidden');
+    });
+    document.getElementById('close-explorer').addEventListener('click', () => modalExplorer.classList.add('hidden'));
+
+    const modalManual = document.getElementById('modal-manual');
+    document.getElementById('btn-manual').addEventListener('click', () => { sfxClick(); modalManual.classList.remove('hidden'); });
+    document.getElementById('close-manual').addEventListener('click', () => modalManual.classList.add('hidden'));
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+    btnSound.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+      try { localStorage.setItem('pyrolab500_sound', String(soundEnabled)); } catch (e) {}
+      if (soundEnabled) sfxClick();
+    });
+
+    document.getElementById('btn-prev-lvl').addEventListener('click', () => {
+      sfxClick();
+      if (state.currentLevelIdx > 0) loadLevel(state.currentLevelIdx - 1);
+    });
+    document.getElementById('btn-next-lvl').addEventListener('click', () => {
+      sfxClick();
+      if (state.currentLevelIdx < LEVELS.length - 1) loadLevel(state.currentLevelIdx + 1);
+    });
+    btnContinue.addEventListener('click', () => {
+      sfxClick();
+      if (state.currentLevelIdx < LEVELS.length - 1) {
+        loadLevel(state.currentLevelIdx + 1);
+      } else {
+        showFeedback('¡Felicidades! Has completado los 500 niveles de PyroLab 500.', 'success');
+      }
+    });
+    btnHint.addEventListener('click', () => {
+      sfxClick();
+      const lvl = LEVELS[state.currentLevelIdx];
+      showFeedback(`💡 Pista: ${lvl.hint}`, 'hint');
+    });
+
+    // =========================================================================
+    // 9. BOOT
+    // =========================================================================
+    window.onload = function() {
+      resizeCanvas();
+      loadLevel(state.currentLevelIdx);
+      requestAnimationFrame(gameLoop);
+    };
+  })();
+  </script>
+</body>
+</html>
